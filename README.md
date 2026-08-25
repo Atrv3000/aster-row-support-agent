@@ -618,7 +618,7 @@ The demo will show:
 4. A case where the agent abstains or recommends human assistance.
 5. The evaluation suite running.
 
-**Demo:** *[To be added before final submission.](https://drive.google.com/file/d/1HxTDsP8dA88mlHmTQMKmnbzHkTiv1tbx/view?usp=sharing)*
+**Demo:** *[Google drive link for Demo video](https://drive.google.com/file/d/1HxTDsP8dA88mlHmTQMKmnbzHkTiv1tbx/view?usp=sharing)*
 
 
 ## Submission Checklist
