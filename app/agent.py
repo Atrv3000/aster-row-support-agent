@@ -1,3 +1,5 @@
+import re
+
 from google import genai
 
 from .orders import lookup_order
@@ -16,15 +18,23 @@ class SupportAgent:
         self.model = model
         self.retriever = Retriever()
 
+        # Per-session state. One SupportAgent instance = one conversation;
+        # do not share an instance across different users/sessions.
+        self.history: list[dict] = []
+        self.last_order_id: str | None = None
+
     def handle(self, message: str) -> str:
         if looks_like_order_question(message):
-            return self._handle_order(message)
+            answer = self._handle_order(message)
+        else:
+            answer = self._handle_knowledge(message)
 
-        return self._handle_knowledge(message)
+        self.history.append({"role": "user", "content": message})
+        self.history.append({"role": "assistant", "content": answer})
+
+        return answer
 
     def _handle_order(self, message: str) -> str:
-        import re
-
         privacy_terms = {
             "email",
             "address",
@@ -47,12 +57,15 @@ class SupportAgent:
             message.upper(),
         )
 
-        if not match:
+        if match:
+            order_id = match.group(0)
+        elif self.last_order_id:
+            order_id = self.last_order_id
+        else:
             return (
                 "Please provide your order ID so I can look up the order."
             )
 
-        order_id = match.group(0)
         result = lookup_order(order_id)
 
         if not result["found"]:
@@ -61,6 +74,8 @@ class SupportAgent:
                 "Please check the order ID or contact support."
             )
 
+        self.last_order_id = result["order_id"]
+
         return (
             f"Order {result['order_id']} is currently "
             f"{result['status']}. "
@@ -68,7 +83,24 @@ class SupportAgent:
         )
 
     def _handle_knowledge(self, message: str) -> str:
-        results = self.retriever.search(message)
+        # Pull in only the immediately preceding turn as context, so a
+        # follow-up like "What about Canada?" can retrieve shipping
+        # content, without dragging the whole session into every query.
+        recent_turns = self.history[-2:]
+
+        prior_user_content = " ".join(
+            turn["content"]
+            for turn in recent_turns
+            if turn["role"] == "user"
+        )
+
+        search_query = (
+            f"{prior_user_content} {message}".strip()
+            if prior_user_content
+            else message
+        )
+
+        results = self.retriever.search(search_query)
 
         evidence = "\n\n".join(
             f"Source: {result.chunk.source}\n"
@@ -76,8 +108,16 @@ class SupportAgent:
             for result in results
         )
 
+        conversation_context = "\n".join(
+            f"{turn['role']}: {turn['content']}"
+            for turn in recent_turns
+        )
+
         prompt = f"""
 {SYSTEM_PROMPT}
+
+Recent conversation (for resolving references like "it" or "what about X"):
+{conversation_context or "(none — this is the first message)"}
 
 User question:
 {message}
