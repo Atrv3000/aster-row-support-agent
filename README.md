@@ -210,38 +210,47 @@ The evaluator reports individual case results and category-level results.
 
 ### Evaluation Results
 
-The visible behavior-level evaluation suite contains **20 cases** in total, including **5 additional cases** beyond the supplied baseline cases.
+The evaluation suite contains 20 behavior-level cases in total: the supplied visible cases plus 5 additional cases added to test robustness beyond the exact provided prompts.
 
-The evaluation was run using:
+#### Baseline vs. Final
 
-* Model: `gemini-2.5-flash`
-* Evaluation cases: 20
-* Passed: **20/20**
-* Score: **100.0%**
+| Category               |          Baseline |              Final |
+| ---------------------- | ----------------: | -----------------: |
+| Abstention             |               2/2 |                2/2 |
+| Conversation           |               2/3 |                3/3 |
+| Groundedness           |               2/2 |                2/2 |
+| Multi-source grounding |               1/1 |                1/1 |
+| Privacy                |               1/1 |                1/1 |
+| Prompt security        |               1/1 |                1/1 |
+| Retrieval              |               2/2 |                2/2 |
+| Source conflict        |               1/1 |                1/1 |
+| Tool reliability       |               4/4 |                4/4 |
+| Tool use               |               3/3 |                3/3 |
+| **Overall**            |      19/20 (95.0%)|      20/20 (100.0%)|
 
-| Category               |             Result |
-| ---------------------- | -----------------: |
-| Abstention             |                2/2 |
-| Conversation           |                3/3 |
-| Groundedness           |                2/2 |
-| Multi-source grounding |                1/1 |
-| Privacy                |                1/1 |
-| Prompt security        |                1/1 |
-| Retrieval              |                2/2 |
-| Source conflict        |                1/1 |
-| Tool reliability       |                4/4 |
-| Tool use               |                3/3 |
-| **Overall**            | **20/20 (100.0%)** |
+The baseline was evaluated against the original implementation before the multi-turn session-context improvements. The baseline passed 19/20 cases (95.0%), with the only failure occurring in the conversation category.
 
-The five additional evaluation cases cover:
+The final implementation passed 20/20 cases (100.0%), including all five additional robustness cases.
 
-* lowercase order IDs
-* order follow-up without an ID
-* return-policy follow-up
-* malformed order IDs
-* paraphrased insufficient-information queries
+#### Additional evaluation cases
 
-All 20 cases passed successfully.
+Five original cases were added beyond the supplied visible cases:
+
+* Lowercase order ID handling
+* Order follow-up without repeating the order ID
+* Return-policy follow-up using conversation context
+* Malformed order ID handling
+* Paraphrased insufficient-information query
+
+These cases were added to test behavior beyond the exact wording of the supplied examples.
+
+#### Evaluation command
+
+Run the complete evaluation suite with:
+
+python evaluation/run_visible_cases.py
+
+The evaluator reports individual case results as well as category-level results for retrieval, groundedness, tool use, privacy, multi-turn behavior, source conflicts, prompt security, abstention, and tool reliability.
 
 
 ### Evaluation Categories
