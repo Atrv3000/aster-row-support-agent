@@ -625,21 +625,21 @@ The demo will show:
 
 Before submitting the repository:
 
-* [ ] Clean-clone setup works
-* [ ] `.env` is not committed
-* [ ] `.env.example` contains no real credentials
-* [ ] `pytest -q` passes
-* [ ] Evaluation suite runs successfully
-* [ ] Baseline evaluation recorded
-* [ ] Final evaluation recorded
-* [ ] Evaluation results are broken down by category
-* [ ] Five original evaluation cases are included
-* [ ] Bug diary is complete
-* [ ] Known limitations are documented
-* [ ] AI coding tools and example are documented
-* [ ] 2–4 minute demo is embedded
-* [ ] README contains no placeholder evaluation/demo sections
-* [ ] GitHub repository is clean and ready to share
+* [x] Clean-clone setup works
+* [x] `.env` is not committed
+* [x] `.env.example` contains no real credentials
+* [x] `pytest -q` passes
+* [x] Evaluation suite runs successfully
+* [x] Baseline evaluation recorded
+* [x] Final evaluation recorded
+* [x] Evaluation results are broken down by category
+* [x] Five original evaluation cases are included
+* [x] Bug diary is complete
+* [x] Known limitations are documented
+* [x] AI coding tools and example are documented
+* [x] 2–4 minute demo is embedded
+* [x] README contains no placeholder evaluation/demo sections
+* [x] GitHub repository is clean and ready to share
 
 ---
 
