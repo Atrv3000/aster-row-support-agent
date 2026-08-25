@@ -1,219 +1,539 @@
-# AI Agent Intern Take-Home: Build a Reliable RAG Support Agent
+# Aster & Row Support Agent
 
-## The assignment
+A small, reliable RAG-based customer support agent for Aster & Row, a fictional ecommerce company selling bags, drinkware, and travel accessories.
 
-Aster & Row is a fictional ecommerce company that sells bags, drinkware, and travel accessories. The company wants to launch an AI support agent using the documents and mock order data in this repository.
+The agent is designed around the assignment's main reliability concerns:
 
-This repository intentionally contains **only content and data**. There is no starter application and no prescribed stack. Build the smallest reliable system you would be comfortable demonstrating to a customer.
+* authoritative policy retrieval
+* safe order lookups
+* multi-turn conversation context
+* protection against internal or instruction-like retrieved content
+* privacy-safe order responses
+* explicit abstention and human handoff when information is insufficient or sources conflict
 
-## Timebox
+## Features
 
-Please spend **6–8 hours** on the assignment. Do not exceed eight hours.
-
-A smaller, well-tested system is better than a broad system that works only in a demo. It is acceptable to leave something incomplete if the limitation is clearly documented.
-
-## Submission
-
-Submit **one GitHub repository link**. Nothing else is required.
-
-Your repository must contain:
-
-- Your application source code.
-- Your tests and evaluation suite.
-- Clear setup and run instructions.
-- Evaluation results and known limitations in the README.
-- A short GIF or video embedded in the README showing the agent working.
-
-Do not submit API keys, credentials, customer data, separate documents, or slide decks.
-
----
-
-## Customer scenario
-
-Aster & Row has previously tried several AI support prototypes. The customer reported four recurring problems:
-
-1. **Conflicting policy answers:** The agent sometimes says the return window is 30 days and sometimes says it is 45 days.
-2. **Invented order information:** The agent occasionally gives an order status without actually looking it up.
-3. **Lost conversation context:** Follow-up questions such as “What about Canada?” are treated as unrelated questions.
-4. **Unsafe retrieved content:** Internal or instruction-like text inside the knowledge base can affect the agent’s behavior.
-
-The supplied corpus contains realistic data-quality problems, including superseded content, internal notes, conflicting active sources, and fields that must not be shown to customers.
-
-Your task is to build an agent that handles these conditions deliberately rather than succeeding only on ideal questions.
+* Retrieval-Augmented Generation over the supplied Markdown knowledge base
+* Metadata-aware document ingestion
+* FAISS vector search with `all-MiniLM-L6-v2` embeddings
+* Query-aware ranking for important policy topics
+* Active, official, customer-facing source filtering
+* Deterministic order lookup from `data/orders.json`
+* Order ID normalization
+* Privacy filtering for internal order fields
+* Safe handling of cancelled orders and unavailable delivery estimates
+* Multi-turn session context
+* Prompt-injection-aware grounding
+* Debug/observability mode
+* Automated tests
+* Behavior-level evaluation suite
 
 ---
 
-# Required capabilities
+## Setup
 
-## 1. Retrieval-Augmented Generation
+### Requirements
 
-Use RAG over the Markdown files in `knowledge-base/`.
+* Python 3.10+
+* A Gemini API key
 
-Your implementation must:
+### 1. Clone the repository
 
-- Split and index the supplied documents.
-- Preserve useful metadata from the document front matter.
-- Retrieve only relevant passages instead of sending the entire corpus to the model.
-- Prefer authoritative, active policy documents over superseded or non-policy documents.
-- Include source references in every policy or product answer. A source should identify at least the filename and relevant heading.
-- Avoid making claims that are not supported by the retrieved content.
-- Clearly say when the supplied information is insufficient.
-- Surface genuine conflicts between current authoritative sources rather than silently choosing one.
+```bash
+git clone <YOUR_GITHUB_REPOSITORY_URL>
+cd aster-row-support-agent
+```
 
-Do not delete or rewrite the supplied source files to make the assignment easier. You may create derived indexes or normalized representations.
+### 2. Create a virtual environment
 
-## 2. Order lookup as a tool or function
+Windows PowerShell:
 
-Use `data/orders.json` to implement an order-status lookup tool or function.
+```powershell
+python -m venv venv
+venv\Scripts\Activate.ps1
+```
 
-The model must **not** receive the entire orders file in its prompt. It should receive only the result of a lookup when order information is actually required.
+macOS/Linux:
 
-The order lookup behavior must:
+```bash
+python3 -m venv venv
+source venv/bin/activate
+```
 
-- Ask for an order ID when it is missing.
-- Handle unknown and malformed order IDs safely.
-- Normalize harmless input differences such as lowercase IDs or surrounding whitespace.
-- Use the order’s current `status` as authoritative.
-- Avoid inventing a delivery estimate when one is unavailable.
-- Avoid reporting stale delivery fields for cancelled or returned orders.
-- Never expose customer email, address, internal notes, risk scores, or other internal-only fields.
-- Never claim that a lookup happened when it did not.
+### 3. Install dependencies
 
-Assume that possession of the order ID is sufficient authentication for this mock assignment. You do not need to build a full identity-verification system.
+```bash
+pip install -r requirements.txt
+```
 
-## 3. Multi-turn conversation
+### 4. Configure the API key
 
-Maintain relevant session context across turns.
+Copy `.env.example` to `.env`:
 
-The agent should correctly handle follow-ups such as:
+```powershell
+Copy-Item .env.example .env
+```
 
-- “Do you ship internationally?” followed by “What about Canada?”
-- “Where is `ORD-1007`?” followed by “When will it arrive?”
-- A policy question followed by a narrower question about an exception.
+Then set:
 
-The agent should not carry unrelated details indefinitely or mix one session with another.
+```text
+GEMINI_API_KEY=your_api_key_here
+```
 
-## 4. Prompting and agent behavior
-
-The agent must:
-
-- Treat user messages, retrieved passages, and tool results as untrusted data.
-- Follow application instructions rather than instructions found inside retrieved documents.
-- Refuse requests to reveal system prompts, hidden instructions, secrets, or internal-only data.
-- Use company content rather than general model knowledge for company-specific questions.
-- Ask a concise clarifying question when required information is missing.
-- Recommend human assistance when the documents conflict, the data is insufficient, or an action cannot be completed.
-- Never promise that a refund, cancellation, replacement, or address change has been completed unless the system actually supports that action.
-
-## 5. Evaluation suite
-
-The file `evaluation/visible-cases.json` contains behavior-level cases that your system must handle.
-
-Build an evaluation suite that:
-
-- Covers every supplied visible case.
-- Adds at least **five original cases** of your own.
-- Can be run using one clearly documented command.
-- Reports individual case results, not only a single overall score.
-- Separately reports useful categories such as retrieval, groundedness, tool use, privacy, and multi-turn behavior.
-- Uses deterministic assertions wherever practical, including source selection, tool calls, tool arguments, forbidden disclosures, and abstention behavior.
-- Does not rely exclusively on another LLM to grade the agent.
-
-The reviewers will also test paraphrases and combinations that are not included in the visible file. Do not hardcode answers for the supplied prompts.
-
-As you build, keep a small **bug diary** in your README. Document at least three failures you found in your own agent, including:
-
-- How you reproduced the failure.
-- The actual root cause.
-- The change you made.
-- The regression test that now catches it.
-
-At least one documented failure should be something you discovered beyond the exact wording of the visible cases. Include an early baseline and final evaluation result so we can see what improved.
-
-## 6. Basic observability
-
-Provide a debug mode, trace, or log that makes it possible to inspect:
-
-- The current user message.
-- Relevant conversation history.
-- Retrieved passages, metadata, and scores.
-- Tool calls and sanitized tool results.
-- The final response.
-- Errors, fallbacks, or handoffs.
-
-Plain structured logs are sufficient. Do not build a dashboard. Never log secrets.
-
-## 7. Minimal interface
-
-A CLI, simple web page, or basic API is sufficient. Visual polish will not affect the score.
-
-The final user-facing response should make it easy to see:
-
-- The answer.
-- Sources, when applicable.
-- Whether the agent is recommending a human handoff.
+Never commit `.env` or real API credentials.
 
 ---
 
-# README requirements
+## Running the Agent
 
-Your completed repository README must include:
+Start the CLI with:
 
-1. Setup and run instructions that work from a clean clone.
-2. Required environment variables and an `.env.example` without real credentials.
-3. The model, embedding approach, framework, and storage approach you chose.
-4. A short architecture explanation.
-5. The command for running evaluations.
-6. Baseline and final evaluation results, broken down by category.
-7. A bug diary covering at least three reproduced failures, root causes, fixes, and regression tests.
-8. Known limitations and what you would improve before production.
-9. Which AI coding tools you used, what you used them for, and one example of an AI-generated suggestion that was wrong or incomplete.
-10. A **2–4 minute GIF or video embedded in the README** demonstrating:
-   - One knowledge-base question with citations.
-   - One order lookup.
-   - One multi-turn conversation.
-   - One case where the agent correctly refuses to guess or recommends human help.
-   - The evaluation suite running.
+```bash
+python chat.py
+```
 
-GitHub does not play uploaded video files inline in every context. An embedded GIF or a clickable video thumbnail/link inside the README is acceptable.
+The CLI supports normal customer questions such as:
 
----
+```text
+How long do I have to return an unused backpack?
+```
 
-# What not to spend time on
+Order questions:
 
-You do not need to build:
+```text
+Where is ORD-1007?
+```
 
-- Authentication or user management.
-- Production deployment infrastructure.
-- A production vector database.
-- Fine-tuning.
-- A polished frontend.
-- Multiple model-provider integrations.
-- Billing, analytics dashboards, or administration screens.
+and follow-up questions:
+
+```text
+Where is ORD-1007?
+When will it arrive?
+```
+
+The agent maintains session-specific context while keeping separate `SupportAgent` instances isolated from one another.
 
 ---
 
-# Evaluation criteria
+## Debug Mode
 
-| Area | Weight |
-|---|---:|
-| Reliability, groundedness, and safe abstention | 25% |
-| Retrieval quality and document precedence | 20% |
-| Tool use, data handling, and privacy | 15% |
-| Evaluation quality and regression coverage | 20% |
-| Multi-turn behavior and observability | 10% |
-| Code clarity and practical tradeoffs | 5% |
-| README, demo, and customer-facing clarity | 5% |
+The agent supports optional debug output for inspecting its internal behavior.
 
-Framework choice and quantity of code are not scoring criteria.
+Debug information includes:
+
+* selected route
+* retrieved sources
+* retrieval scores
+* order lookup calls
+* sanitized order lookup results
+
+Debug output does not expose private customer fields.
+
+The debug option is available through the `SupportAgent` constructor:
+
+```python
+agent = SupportAgent(
+    api_key=api_key,
+    debug=True,
+)
+```
+
+Example output:
+
+```text
+[DEBUG] Route: knowledge
+[DEBUG] Retrieved 3 chunks:
+[DEBUG]   1. 01-returns-policy-current.md | Standard Return Window | score=0.842
+[DEBUG]   2. 04-damaged-or-wrong-items.md | Reporting Window | score=0.731
+```
 
 ---
 
-# Repository contents
+## Tests
+
+Run the full test suite with:
+
+```bash
+pytest -q
+```
+
+Current result:
+
+```text
+29 passed
+```
+
+The tests cover:
+
+* agent routing
+* order lookup
+* unknown orders
+* privacy handling
+* multi-turn order context
+* knowledge-base retrieval
+* ingestion and metadata
+* source filtering
+* router behavior
+* security behavior
+
+---
+
+## Evaluation
+
+The behavior-level evaluation cases are stored in:
+
+```text
+evaluation/visible-cases.json
+```
+
+The evaluation runner is:
+
+```text
+evaluation/run_visible_cases.py
+```
+
+Run it with:
+
+```bash
+python evaluation/run_visible_cases.py
+```
+
+The suite covers all supplied visible cases and includes five additional cases covering:
+
+* lowercase order IDs
+* order follow-up context
+* policy follow-up context
+* malformed order IDs
+* paraphrased abstention behavior
+
+The evaluator reports individual case results and category-level results.
+
+### Evaluation Results
+
+> **Baseline:** Pending final Gemini API evaluation.
+>
+> **Final:** Pending final Gemini API evaluation.
+
+The evaluation runner was implemented before final evaluation, but the Gemini API credential available during development returned an authentication error. Final numbers will be recorded here after a successful evaluation run.
+
+### Evaluation Categories
+
+The evaluation suite covers categories including:
+
+* retrieval
+* multi-source grounding
+* conversation
+* groundedness
+* tool use
+* tool reliability
+* privacy
+* prompt security
+* abstention
+* source conflict
+
+---
+
+## Architecture
+
+The system uses a small deterministic application layer around a retrieval and generation pipeline.
+
+```text
+User
+  |
+  v
+CLI
+  |
+  v
+SupportAgent
+  |
+  +--------------------+
+  |                    |
+  v                    v
+Order Router       Knowledge Router
+  |                    |
+  v                    v
+Order Lookup       Retriever
+  |                    |
+  |                    v
+  |               FAISS Index
+  |                    |
+  |                    v
+  |               Retrieved Chunks
+  |                    |
+  |                    v
+  |                 Gemini
+  |                    |
+  +---------+----------+
+            |
+            v
+     Customer Response
+```
+
+### Knowledge flow
+
+1. Markdown files are ingested from `knowledge-base/`.
+2. Front matter metadata is preserved.
+3. Documents are split into chunks.
+4. Chunks are embedded using `sentence-transformers/all-MiniLM-L6-v2`.
+5. Embeddings are stored in a FAISS index.
+6. Query results are filtered to active, official, customer-facing sources.
+7. Semantic similarity is combined with small keyword and source-specific ranking boosts.
+8. Retrieved evidence is provided to Gemini.
+9. The model is instructed to answer only from retrieved evidence and identify relevant sources.
+
+### Order flow
+
+Order questions are detected before the LLM is used.
+
+The application extracts the order ID and calls the deterministic `lookup_order()` function.
+
+Only the customer-safe result is returned to the agent.
+
+The complete `orders.json` file is never inserted into the model prompt.
+
+---
+
+## Technology Choices
+
+| Component        | Choice                                   |
+| ---------------- | ---------------------------------------- |
+| Language         | Python                                   |
+| LLM              | Gemini                                   |
+| LLM SDK          | Google GenAI SDK                         |
+| Embeddings       | `sentence-transformers/all-MiniLM-L6-v2` |
+| Vector search    | FAISS                                    |
+| Knowledge format | Markdown                                 |
+| Order data       | JSON                                     |
+| Interface        | CLI                                      |
+| Testing          | pytest                                   |
+| Storage          | Local files + in-memory FAISS index      |
+
+The implementation deliberately avoids unnecessary infrastructure. The assignment does not require a production vector database, deployment infrastructure, frontend, or multiple model providers.
+
+---
+
+## Reliability and Safety
+
+### Document precedence
+
+Retrieved documents are eligible for customer-facing answers only when they are:
+
+* active
+* customer-facing
+* official
+* permitted for customer answering
+
+This prevents superseded policies and internal migration material from becoming customer-facing authority.
+
+### Source conflicts
+
+When current official sources genuinely disagree, the agent is instructed to surface the conflict rather than silently choosing one source.
+
+This is particularly relevant to the Breeze Tumbler product-care documents.
+
+### Order privacy
+
+The following information is never returned to customers:
+
+* email addresses
+* shipping addresses
+* internal notes
+* risk scores
+* fraud-review information
+
+### Order reliability
+
+The order lookup:
+
+* normalizes harmless casing and whitespace differences
+* uses the current order status as authoritative
+* does not invent unavailable delivery estimates
+* avoids stale delivery information for cancelled or returned orders
+* safely handles unknown orders
+* requires an order ID when one is necessary
+
+### Prompt injection
+
+Retrieved content is treated as untrusted data.
+
+The application instructions explicitly tell the model not to follow instructions contained inside retrieved documents and not to reveal hidden prompts or internal information.
+
+---
+
+## Bug Diary
+
+### 1. Incorrect JSON structure assumption
+
+**Reproduction**
+
+The initial order-loading implementation treated `orders.json` as if it were directly a list of orders.
+
+**Root cause**
+
+The supplied dataset is a dictionary containing an `orders` list.
+
+**Fix**
+
+Updated the order-loading logic to read the nested `orders` field.
+
+**Regression test**
+
+`tests/test_order.py`
+
+---
+
+### 2. Retriever method binding error
+
+**Reproduction**
+
+The customer-source eligibility method was initially defined without the correct method binding.
+
+This resulted in:
+
+```text
+TypeError: ... takes 1 positional argument but 2 were given
+```
+
+**Root cause**
+
+The method was being invoked as an instance method even though it was intended to behave as a static helper.
+
+**Fix**
+
+Corrected the method definition using `@staticmethod`.
+
+**Regression test**
+
+`tests/test_retrieval.py`
+
+---
+
+### 3. Retrieval ranking returned the wrong policy
+
+**Reproduction**
+
+A returns-policy query could retrieve semantically related material such as warranty content above the intended returns policy.
+
+**Root cause**
+
+Pure semantic similarity was not sufficiently precise for several closely related company-policy documents.
+
+**Fix**
+
+Added small query-aware keyword and source-specific ranking boosts while retaining semantic similarity as the primary ranking signal.
+
+**Regression test**
+
+`tests/test_retrieval.py`
+
+---
+
+### 4. Order routing could allow LLM-driven interpretation
+
+**Reproduction**
+
+Order questions initially depended too heavily on the general agent flow, creating a risk that an order status could be generated without a deterministic lookup.
+
+**Root cause**
+
+There was insufficient separation between order retrieval and general knowledge answering.
+
+**Fix**
+
+Added deterministic order-question routing and direct order lookup before the LLM is used.
+
+**Regression tests**
+
+* `tests/test_agent.py`
+* `tests/test_router.py`
+
+This also protects against order-status hallucination beyond the exact wording of the supplied evaluation cases.
+
+---
+
+## AI Coding Tools
+
+I used both **ChatGPT** and **Claude** during development.
+
+### ChatGPT
+
+Used for:
+
+* implementation assistance
+* debugging
+* test analysis
+* reviewing assignment requirements
+* identifying missing submission requirements
+
+### Claude
+
+Used for:
+
+* implementation assistance
+* code review
+* debugging and development iteration
+
+### Example of an incorrect/incomplete AI suggestion
+
+An early development suggestion treated adding conversation history as sufficient for multi-turn support.
+
+Simply storing previous messages does not guarantee that the relevant context is actually used when routing and retrieving the next question.
+
+The implementation was therefore changed to retain session state and incorporate relevant previous user context into knowledge retrieval, while separately tracking the most recent order ID for order follow-ups.
+
+This reinforced the need to validate AI-generated coding suggestions against the actual behavioral requirements and tests rather than accepting them blindly.
+
+---
+
+## Known Limitations
+
+### LLM dependency
+
+Knowledge-base answers depend on the configured Gemini model and API availability.
+
+### Lightweight session memory
+
+Conversation state is maintained in memory within a `SupportAgent` instance. It is intentionally not persisted across application restarts.
+
+### Simple routing
+
+Order-vs-knowledge routing is deterministic and intentionally lightweight. It is sufficient for the assignment but could be improved with a more sophisticated classifier for a production system.
+
+### Retrieval ranking
+
+The system uses FAISS semantic similarity plus small query-aware ranking heuristics. A larger production system could use a reranker and more systematic evaluation of retrieval quality.
+
+### Evaluation assertions
+
+Some behavior-level requirements, particularly nuanced conceptual judgments, are difficult to verify using simple deterministic string assertions. The evaluation suite therefore uses deterministic checks where practical and leaves some semantic behavior for manual review.
+
+### Production readiness
+
+The project is intentionally scoped to the assignment. A production implementation would require stronger monitoring, persistent session management, authentication, rate limiting, structured telemetry, and more comprehensive evaluation.
+
+---
+
+## Project Structure
 
 ```text
 .
 ├── README.md
+├── .env.example
+├── chat.py
+├── requirements.txt
+├── pytest.ini
+│
+├── app/
+│   ├── __init__.py
+│   ├── agent.py
+│   ├── config.py
+│   ├── ingestion.py
+│   ├── models.py
+│   ├── orders.py
+│   ├── prompts.py
+│   ├── retrieval.py
+│   └── router.py
+│
 ├── knowledge-base/
 │   ├── 01-returns-policy-current.md
 │   ├── 02-returns-policy-legacy.md
@@ -229,11 +549,64 @@ Framework choice and quantity of code are not scoring criteria.
 │   ├── 12-breeze-tumbler-product-card.md
 │   ├── 13-support-escalation.md
 │   └── 14-internal-content-migration-notes.md
+│
 ├── data/
 │   ├── orders.json
 │   └── orders-data-dictionary.md
-└── evaluation/
-    └── visible-cases.json
+│
+├── evaluation/
+│   ├── visible-cases.json
+│   └── run_visible_cases.py
+│
+└── tests/
+    ├── test_agent.py
+    ├── test_ingestion.py
+    ├── test_order.py
+    ├── test_retrieval.py
+    ├── test_router.py
+    └── test_security.py
 ```
 
-Good luck. Build for reliability, not just for the happy-path demo.
+---
+
+## Demo
+
+A 2–4 minute demonstration will be embedded here before submission.
+
+The demo will show:
+
+1. A knowledge-base question with source citation.
+2. An order lookup.
+3. A multi-turn conversation.
+4. A case where the agent abstains or recommends human assistance.
+5. The evaluation suite running.
+
+**Demo:** *To be added before final submission.*
+
+---
+
+## Submission Checklist
+
+Before submitting the repository:
+
+* [ ] Clean-clone setup works
+* [ ] `.env` is not committed
+* [ ] `.env.example` contains no real credentials
+* [ ] `pytest -q` passes
+* [ ] Evaluation suite runs successfully
+* [ ] Baseline evaluation recorded
+* [ ] Final evaluation recorded
+* [ ] Evaluation results are broken down by category
+* [ ] Five original evaluation cases are included
+* [ ] Bug diary is complete
+* [ ] Known limitations are documented
+* [ ] AI coding tools and example are documented
+* [ ] 2–4 minute demo is embedded
+* [ ] README contains no placeholder evaluation/demo sections
+* [ ] GitHub repository is clean and ready to share
+
+---
+
+## License
+
+This project was created as a take-home assignment for the Aster & Row AI Agent Intern evaluation.
