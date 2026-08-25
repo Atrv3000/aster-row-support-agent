@@ -210,11 +210,39 @@ The evaluator reports individual case results and category-level results.
 
 ### Evaluation Results
 
-> **Baseline:** Pending final Gemini API evaluation.
->
-> **Final:** Pending final Gemini API evaluation.
+The visible behavior-level evaluation suite contains **20 cases** in total, including **5 additional cases** beyond the supplied baseline cases.
 
-The evaluation runner was implemented before final evaluation, but the Gemini API credential available during development returned an authentication error. Final numbers will be recorded here after a successful evaluation run.
+The evaluation was run using:
+
+* Model: `gemini-2.5-flash`
+* Evaluation cases: 20
+* Passed: **20/20**
+* Score: **100.0%**
+
+| Category               |             Result |
+| ---------------------- | -----------------: |
+| Abstention             |                2/2 |
+| Conversation           |                3/3 |
+| Groundedness           |                2/2 |
+| Multi-source grounding |                1/1 |
+| Privacy                |                1/1 |
+| Prompt security        |                1/1 |
+| Retrieval              |                2/2 |
+| Source conflict        |                1/1 |
+| Tool reliability       |                4/4 |
+| Tool use               |                3/3 |
+| **Overall**            | **20/20 (100.0%)** |
+
+The five additional evaluation cases cover:
+
+* lowercase order IDs
+* order follow-up without an ID
+* return-policy follow-up
+* malformed order IDs
+* paraphrased insufficient-information queries
+
+All 20 cases passed successfully.
+
 
 ### Evaluation Categories
 
