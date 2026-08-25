@@ -8,6 +8,8 @@ def make_test_agent():
     agent.client = MagicMock()
     agent.retriever = MagicMock()
     agent.model = "test-model"
+    agent.history = []
+    agent.last_order_id = None
     return agent
 
 
@@ -93,3 +95,38 @@ def test_order_privacy_request_is_refused():
     assert "risk score" not in result.lower() or "can't provide" in result.lower()
 
     agent.client.models.generate_content.assert_not_called()
+
+
+def test_order_followup_reuses_last_order_id():
+    agent = make_test_agent()
+
+    agent.handle("Where is ORD-1003?")
+    result = agent.handle("When will it arrive?")
+
+    assert "ORD-1003" in result
+
+
+def test_knowledge_followup_includes_prior_context_in_search():
+    agent = make_test_agent()
+
+    agent.retriever.search.return_value = []
+    mock_response = MagicMock()
+    mock_response.text = "mock response"
+    agent.client.models.generate_content.return_value = mock_response
+
+    agent.handle("Do you ship internationally?")
+    agent.handle("What about Canada?")
+
+    last_query = agent.retriever.search.call_args_list[-1].args[0]
+    assert "ship internationally" in last_query
+    assert "Canada" in last_query
+
+
+def test_sessions_do_not_share_state():
+    agent_a = make_test_agent()
+    agent_b = make_test_agent()
+
+    agent_a.handle("Where is ORD-1003?")
+
+    assert agent_b.last_order_id is None
+    assert agent_b.history == []
